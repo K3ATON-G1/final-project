@@ -4,8 +4,166 @@ author: Your name
 format: gfm
 ---
 
+EDA Federal Hill and Inner Harbor
+
+I started with the bank locations I mapped for the asset lab. I’m using that map as a first look at the area Harvey describes from Federal Hill. My next step is to compare banks with the broader mix of property uses using Baltimore City Real Property data. This project came to be from my work on the same subject. 
+
+Big Question, What property uses are most common around Federal Hill and the Inner Harbor, where are they located, and how does the recorded vacancy indicator vary by use group?
+
 ```{r}
 #| label: setup
 
-# 
+library(ggplot2)
+library(sf)
+library(dplyr)
+
 ```
+
+```{r}
+#| label: bbox
+
+bb <- rbind(
+  x = c(min = -76.621, max = -76.599),
+  y = c(min = 39.272, max = 39.291)
+)
+```
+
+```{r}
+#| label: bbox-converter
+
+osm_bb_to_sf_bb <- function(bb, crs = 4269) {
+    p1 <- c(bb["x", "min"], bb["y", "min"])
+    p2 <- c(bb["x", "max"], bb["y", "max"])
+    p1_sf <- sf::st_point(p1)
+    p2_sf <- sf::st_point(p2)
+    pts_sf <- sf::st_sfc(p1_sf, p2_sf, crs = crs)
+    sf::st_bbox(pts_sf)
+}
+```
+
+```{r}
+#| label: land-cover-map
+
+land_cover <- justviz::load_land_cover()
+
+study_area <- st_as_sfc(map_bbox) |>
+  st_transform(terra::crs(land_cover))
+
+land_cover_local <- terra::crop(land_cover, terra::vect(study_area)) |>
+  terra::project("EPSG:4326", method = "near")
+
+terra::plot(land_cover_local,
+            xlim = map_bbox[c("xmin", "xmax")],
+            ylim = map_bbox[c("ymin", "ymax")],
+            main = "Land cover around Federal Hill and the Inner Harbor",
+            axes = FALSE)
+```
+
+
+```{r}
+#| label: real-property
+
+map_bbox <- osm_bb_to_sf_bb(bb, crs = 4326)
+
+property_url <- paste0("https://baltegis.baltimorecity.gov/mapping/rest/services/CityView/RealProperty_OB/FeatureServer/0/query?where=1%3D1&geometry=", paste(as.numeric(map_bbox), collapse = ","), "&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&outFields=OBJECTID,BLOCKLOT,USEGROUP,AR_OWNER,SDATCODE,VACIND,SALEDATE,ZONECODE&orderByFields=OBJECTID&f=json")
+
+property <- st_read(property_url, quiet = TRUE) |>
+  mutate(USEGROUP = coalesce(na_if(trimws(USEGROUP), ""), "Unrecorded"))
+
+head(st_drop_geometry(property))
+```
+```{r}
+#| label: property-summary
+
+property_table <- property |>
+  st_drop_geometry() |>
+  select(USEGROUP, AR_OWNER, SDATCODE, VACIND, SALEDATE)
+
+summary(property_table)
+count(property_table, VACIND, sort = TRUE)
+
+summary(property_table)
+count(property_table, USEGROUP, sort = TRUE)
+```
+```{r}
+#| label: use-group-chart
+
+use_counts <- property_table |>
+  count(USEGROUP, sort = TRUE)
+
+use_counts
+
+ggplot(use_counts, aes(x = n, y = reorder(USEGROUP, n))) +
+  geom_col(fill = "steelblue") +
+  labs(title = "Property use around Federal Hill and the Inner Harbor",
+       x = "Number of property records", y = "Use group code") +
+  theme_minimal()
+```
+I used a bar chart because USEGROUP is categorical. The longest bars show the most common use groups. The shortest bars show groups I may want to inspect individually.
+```{r}
+#| label: use-group-vacancy
+
+notice_ids <- gsub("\\s+", "", justviz::vacants_sf$blocklot)
+
+property |>
+  st_drop_geometry() |>
+  mutate(has_notice = gsub("\\s+", "", BLOCKLOT) %in% notice_ids) |>
+  ggplot(aes(x = USEGROUP, fill = has_notice)) +
+  geom_bar(position = "fill") +
+  coord_flip() +
+  scale_fill_discrete(labels = c("FALSE" = "No matching notice", "TRUE" = "Open notice")) +
+  labs(title = "Open vacant building notices by property use",
+       x = "Use group", y = "Share of property records", fill = NULL) +
+  theme_minimal()
+```
+I matched property records to open vacant building notices using the block and lot number. The chart shows the share of each use group with a matching notice. This does nothing for me.
+```{r}
+#| label: vacancy-map
+
+vacants <- justviz::vacants_sf |>
+  st_transform(4326) |>
+  st_filter(st_as_sfc(map_bbox))
+
+ggplot() +
+  geom_sf(data = property, fill = "grey90", color = "white", linewidth = 0.1) +
+  geom_sf(data = vacants, aes(color = "Open vacant building notice"), size = 2) +
+  scale_color_manual(values = c("Open vacant building notice" = "firebrick")) +
+  coord_sf(crs = st_crs(4326), xlim = map_bbox[c("xmin", "xmax")], ylim = map_bbox[c("ymin", "ymax")], expand = FALSE) +
+  labs(title = "Vacant building notices around Federal Hill and the Inner Harbor",
+       color = NULL) +
+  theme_void()
+```
+
+```{r}
+#| label: use-group-map
+
+ggplot(property) +
+  geom_sf(aes(fill = USEGROUP), color = NA) +
+  coord_sf(crs = st_crs(4326), xlim = map_bbox[c("xmin", "xmax")], ylim = map_bbox[c("ymin", "ymax")], expand = FALSE) +
+  labs(title = "Property uses around Federal Hill and the Inner Harbor",
+       fill = "Use group code") +
+  theme_void()
+```
+I’ll use the map to see whether the most common use groups are spread across the study area or concentrated on specific blocks. That gives me a way to connect the present-day property patterns to Harvey’s reading of the area.
+```{r}
+#| label: zoning-map
+
+property |>
+  mutate(ZONECODE = coalesce(na_if(trimws(ZONECODE), ""), "Unrecorded")) |>
+  ggplot() +
+  geom_sf(aes(fill = ZONECODE), color = NA) +
+  coord_sf(crs = st_crs(4326), xlim = map_bbox[c("xmin", "xmax")], ylim = map_bbox[c("ymin", "ymax")], expand = FALSE) +
+  labs(title = "Parcel zoning around Federal Hill and the Inner Harbor",
+       fill = "Zoning code") +
+  theme_void()
+```
+I mapped zoning and recorded property use at the same extent so I could compare them directly. Where do changes in zonig line up with changes in property use? Where does a single zoning category contain a mix of uses?
+
+Zoning tells me what uses may be alowed on a property. USEGROUP tells me how the city classifies that property’s use. Properties in the same zoning district can have different use group. 
+https://data.baltimorecity.gov/documents/17e4f1054a874677934885b1420621a5/about 
+https://s3.amazonaws.com/baltimorecity.gov.if-us-east-1/s3fs-public/2025-01/art_32_-_zoning_rev_15dec24_0.pdf 
+
+The most common record USEGROUP was R (residential) with 4408 property records. On the map, that group was predominantly on the south side of the focus area. I will need to play with the vaciid data more and see if this has a overlap. 
+
+For my final project, I want to focus on how the mix of uses changes around the Inner Harbor. I’ll use the property-use map to revisit the area Harvey describes from Federal Hill. The zoning map will help me see where one zoning district contains several different property uses
+
