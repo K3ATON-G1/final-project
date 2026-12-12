@@ -1,11 +1,182 @@
 ---
-title: Sketches
-author: Your name
+title: Who Shapes the view from Federal Hill SKETCHES
+author: Keaton Green
 format: gfm
 ---
+
+# Sketches
+
+## What i want to show
+
+The final project will compare recorded property use in R-8, C-5DC, and C-5IH. The EDA showed that most R-8 records were residential. Most C-5DC records had the U (unrecorded) use-group code. C-5IH had only 15 property records in the study box. The sketches test how best to show where these zones are and how their recorded uses differ.
+
+## Setup 
+
+The sketches use the same study box and property records as the EDA. The `U` code, blank values, and missing values are grouped under utility it stands for utility and miscellaneous.
 
 ```{r}
 #| label: setup
 
-# 
+library(ggplot2)
+library(sf)
+library(dplyr)
+
+map_bbox <- st_bbox(c(xmin = -76.621, ymin = 39.272, xmax = -76.599, ymax = 39.291), crs = st_crs(4326))
+study_box <- st_transform(st_as_sfc(map_bbox), 26985)
+focus_zones <- c("R-8", "C-5DC", "C-5IH")
+```
+
+```{r}
+#| label: real-property
+
+property_url <- "https://baltegis.baltimorecity.gov/mapping/rest/services/CityView/RealProperty_OB/FeatureServer/0/query"
+id_url <- paste0(property_url, "?where=1%3D1&geometry=", paste(as.numeric(map_bbox), collapse = ","), "&geometryType=esriGeometryEnvelope&inSR=4326&returnIdsOnly=true&f=json")
+
+ids <- jsonlite::fromJSON(id_url)$objectIds
+if (!length(ids)) stop("The city service returned no property IDs.")
+
+batches <- split(ids, ceiling(seq_along(ids) / 250))
+parcels <- vector("list", length(batches))
+
+for (i in seq_along(batches)) {
+  url <- paste0(property_url, "?objectIds=", paste(batches[[i]], collapse = ","), "&outSR=4326&outFields=OBJECTID,USEGROUP,ZONECODE&f=geojson")
+  parcels[[i]] <- st_read(url, quiet = TRUE)
+}
+
+property <- bind_rows(parcels) |>
+  mutate(ZONECODE = trimws(ZONECODE), USEGROUP = coalesce(na_if(trimws(USEGROUP), ""), "Unrecorded")) |>
+  mutate(USEGROUP = if_else(USEGROUP == "U", "Utility", USEGROUP))
+
+stopifnot(nrow(property) == length(ids), setequal(property$OBJECTID, ids))
+
+property_points <- property |>
+  st_transform(26985) |>
+  st_geometry() |>
+  st_point_on_surface()
+
+property_box <- property[lengths(st_covered_by(property_points, study_box)) > 0, ]
+focus_parcels <- filter(property_box, ZONECODE %in% focus_zones)
+map_context <- select(property_box, OBJECTID)
+
+map_view <- coord_sf(crs = st_crs(4326), xlim = map_bbox[c("xmin", "xmax")], ylim = map_bbox[c("ymin", "ymax")], expand = FALSE)
+```
+
+## Sketch One
+
+The first map shows the three zones together. The second gives each zone its own panel. Both use the same study box. These are the three main zones i am interested in examining. \
+
+```{r}
+#| label: sketch-zone-map
+#| fig-width: 10
+#| fig-height: 5
+
+zone_map <- ggplot() +
+  geom_sf(data = map_context, fill = "grey90", color = NA) +
+  geom_sf(data = focus_parcels, aes(fill = ZONECODE), color = NA) +
+  map_view +
+  labs(title = "Three zoning categories around the harbor", fill = "Zone") +
+  theme_void()
+
+zone_map
+```
+
+```{r}
+#| label: sketch-zone-panels
+#| fig-width: 12
+#| fig-height: 5
+
+ggplot() +
+  geom_sf(data = map_context, fill = "grey85", color = NA) +
+  geom_sf(data = focus_parcels, aes(fill = ZONECODE), color = NA) +
+  facet_wrap(~ ZONECODE, nrow = 1) +
+  map_view +
+  labs(title = "Where the three focus zones appear", fill = "Zone") +
+  theme_void()
+```
+
+## Sketch Two 
+
+The share for each use group is its record count divided by the total number of records in that zone. The zone totals give context for the comparison. A single record accounts for a much larger share in C-5IH than in R-8 or C-5DC.
+
+```{r}
+#| label: use-shares
+
+use_mix <- focus_parcels |>
+  st_drop_geometry() |>
+  count(ZONECODE, USEGROUP, name = "records") |>
+  group_by(ZONECODE) |>
+  mutate(total = sum(records), share = records / total, zone_label = paste0(ZONECODE, " (n = ", total, ")")) |>
+  ungroup()
+
+use_mix
+```
+
+```{r}
+#| label: Use-bars
+
+ggplot(use_mix, aes(x = share, y = zone_label, fill = USEGROUP)) +
+  geom_col() +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(title = "Recorded property use by zoning category", x = "Share of property records", y = NULL, fill = "Use group") +
+  theme_minimal()
+```
+
+```{r}
+#| label: Use-Dots
+
+ggplot(use_mix, aes(x = share, y = USEGROUP, color = zone_label)) +
+  geom_point(position = position_dodge(width = 0.5), size = 3) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(title = "Use groups across the three zones", x = "Share of property records", y = "Use group", color = "Zone") +
+  theme_minimal()
+```
+
+## Sketch Three
+
+```{r}
+#| label: sketch-zoning-versus-use
+#| fig-width: 12
+#| fig-height: 6
+
+use_map <- ggplot() +
+  geom_sf(data = map_context, fill = "grey90", color = NA) +
+  geom_sf(data = focus_parcels, aes(fill = USEGROUP), color = NA) +
+  map_view +
+  labs(title = "Recorded property use", fill = "Use group") +
+  theme_void()
+
+patchwork::wrap_plots(zone_map + labs(title = "Zoning"), use_map, ncol = 2)
+```
+
+```{r}
+#| label: sketch-zoning-versus-use
+#| fig-width: 12
+#| fig-height: 6
+
+use_labels <- c(
+  A = "Agricultural",
+  C = "Commercial",
+  CC = "Commercial condominium",
+  CR = "Commercial / residential",
+  E = "Exempt",
+  EC = "Exempt commercial",
+  I = "Industrial",
+  M = "Apartments",
+  MA = "Marsh",
+  R = "Residential",
+  RC = "Residential / commercial",
+  TH = "Townhouse",
+  U = "Residential condominium",
+  Utility = "Residential condominium"
+)
+
+use_map <- ggplot() +
+  geom_sf(data = map_context, fill = "grey90", color = NA) +
+  geom_sf(data = focus_parcels, aes(fill = USEGROUP), color = NA) +
+  scale_fill_discrete(labels = function(code) coalesce(unname(use_labels[code]), code)) +
+  map_view +
+  labs(title = "Recorded property use", fill = "Use group") +
+  theme_void()
+
+patchwork::wrap_plots(zone_map + labs(title = "Zoning"), use_map, ncol = 2)
 ```
