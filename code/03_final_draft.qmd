@@ -109,7 +109,7 @@ property_box <- property[inside, ] |>
 
 vbn_url <- paste0(
   "https://baltegis.baltimorecity.gov/mapping/rest/services/Housing/DHCD_Open_Baltimore_Datasets/FeatureServer/1/query",
-  spatial_query, "&outSR=4326&outFields=OBJECTID,NoticeNum&f=geojson"
+  spatial_query, "&outSR=4326&outFields=OBJECTID&f=geojson"
 )
 vbn_box <- st_read(vbn_url, quiet = TRUE) |>
   st_transform(26985) |>
@@ -502,7 +502,7 @@ demographic_row <- wrap_plots(lapply(names(race_fields),
                                      share_map), 
                               nrow = 1)
 
-notice_key <- ggplot() +
+notices <- ggplot() +
   annotate("text", 
            x = 0.56, 
            y = 0.5, 
@@ -522,7 +522,7 @@ notice_key <- ggplot() +
   theme_void()
 
 race_map <- wrap_plots(demographic_row, 
-                       notice_key, 
+                       notices, 
                        ncol = 1, 
                        heights = c(1, 0.1)) +
   plot_annotation(
