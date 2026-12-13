@@ -258,24 +258,38 @@ plots_dir <- if (basename(getwd()) == "code") "../plots" else "plots"
 dir.create(plots_dir, recursive = TRUE, showWarnings = FALSE)
 
 save_chart <- function(plot, filename) {
-  ggsave(file.path(plots_dir, filename), plot = plot,
+  ggsave(file.path(plots_dir, filename), 
+         plot = plot,
     width = knitr::opts_current$get("fig.width"),
-    height = knitr::opts_current$get("fig.height"), dpi = 300
-  )
+    height = knitr::opts_current$get("fig.height"), 
+    dpi = 300)
 }
 
 share_map <- function(group) {
   ggplot(demographic_parcels) +
-    geom_sf(aes(fill = .data[[race_fields[[group]]]]), color = NA) +
-    geom_sf(data = vbn_box, shape = 21, fill = notice_color, color = notice_outline, size = 2.4, stroke = 0.5) +
+    geom_sf(aes(fill = .data[[race_fields[[group]]]]), 
+            color = NA) +
+    geom_sf(data = vbn_box, 
+            shape = 21, 
+            fill = notice_color, 
+            color = notice_outline, 
+            size = 2.4, 
+            stroke = .5) +
     map_view +
     scale_fill_gradient(
-      low = missing_color, high = race_colors[[group]], na.value = missing_color,
-      limits = c(0, 1), breaks = c(0, 0.5, 1), labels = scales::label_percent(), name = NULL
+      low = missing_color, 
+      high = race_colors[[group]], 
+      na.value = missing_color,
+      limits = c(0, 1), 
+      breaks = c(0, .5, 1), 
+      labels =scales::label_percent(), 
+      name = NULL
     ) +
     labs(title = group) +
     theme_void() +
-    theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5, face = "bold"))
+    theme(legend.position = "bottom", 
+          plot.title = element_text(hjust = .5, 
+                                    face = "bold"))
 }
 ```
 
@@ -288,12 +302,15 @@ have made a historic map with the same data to see its historic use.
 
 ``` r
 use_map <- ggplot(property_box) +
-  geom_sf(aes(fill = USEGROUP), color = NA) +
+  geom_sf(aes(fill = USEGROUP), 
+          color = NA) +
   map_view +
   scale_fill_manual(
-    values = use_colors, labels = legend_labels, name = NULL,
-    guide = guide_legend(nrow = 4, theme = theme(legend.byrow = TRUE))
-  ) +
+    values = use_colors, 
+    labels = legend_labels, 
+    name = NULL,
+    guide = guide_legend(nrow = 4, 
+                         theme = theme(legend.byrow = TRUE))) +
   theme_void() +
   theme(legend.position = "bottom")
 
@@ -329,12 +346,29 @@ waffle_key <- tibble::tibble(
 )
 
 waffle_chart <- ggplot() +
-  geom_tile(data = waffle_data, aes(x, y, fill = USEGROUP), width = 0.9, height = 0.9) +
-  geom_tile(data = waffle_key, aes(x = 11.1, y = y, fill = USEGROUP), width = 0.55, height = 0.55) +
-  geom_text(data = waffle_key, aes(x = 11.6, y = y, label = label), hjust = 0, size = 3, lineheight = 0.85) +
-  annotate("text", x = 10.8, y = 10.7, label = "USEGROUP Types", hjust = 0, fontface = "bold", size = 3.5) +
+  geom_tile(data = waffle_data, 
+            aes(x, y, fill = USEGROUP), 
+            width = 0.9, 
+            height = 0.9) +
+  geom_tile(data = waffle_key, 
+            aes(x = 11.1, y = y, fill = USEGROUP), 
+            width = 0.55, 
+            height = 0.55) +
+  geom_text(data = waffle_key, 
+            aes(x = 11.6, y = y, label = label), 
+            hjust = 0, 
+            size = 3, 
+            lineheight = 0.85) +
+  annotate("text", 
+           x = 10.8, 
+           y = 10.7, 
+           label = "USEGROUP Types", 
+           hjust = 0, 
+           fontface = "bold", 
+           size = 3.5) +
   scale_fill_manual(values = use_colors, guide = "none") +
-  coord_equal(xlim = c(0.5, 16.5), ylim = c(0.5, 11), expand = FALSE) +
+  coord_equal(xlim = c(0.5, 16.5), 
+              ylim = c(0.5, 11), expand = FALSE) +
   labs(title = "Recorded property use around the Inner Harbor", 
        subtitle = "Each square represents about 1% of property records",
        caption = property_source) +
@@ -363,14 +397,21 @@ This was very surprising to see that residential just dominated
 everything.
 
 ``` r
-zoning_chart <- ggplot(zoning_mix, aes(x = n, y = reorder(ZONECODE, zone_total), fill = USEGROUP)) +
+zoning_chart <- ggplot(zoning_mix, 
+                       aes(x = n, 
+                           y = reorder(ZONECODE, 
+                                       zone_total), 
+                           fill = USEGROUP)) +
   geom_col() +
-  scale_fill_manual(values = use_colors, breaks = waffle_groups, labels = legend_labels) +
+  scale_fill_manual(values = use_colors, 
+                    breaks = waffle_groups, 
+                    labels = legend_labels) +
   labs(
     title = "Property use within Inner Harbor zoning categories",
     subtitle = "Top half of zones by total property records.\nColors show the use groups in the waffle.",
     x = "\nCount of Property records in displayed by USEGROUP", y = NULL,
-    fill = NULL, caption = property_source
+    fill = NULL, 
+    caption = property_source
   ) +
   theme_minimal() +
   theme(legend.position = "bottom") +
@@ -395,17 +436,24 @@ diffrent ethnic groups is more then 50% lower then white residents was
 the absolute most surprising aspect.
 
 ``` r
-race_chart <- ggplot(race_data, aes(x = population, y = share, color = group)) +
+race_chart <- ggplot(race_data, 
+                     aes(x = population, 
+                         y = share, 
+                         color = group)) +
   geom_point(alpha = .65) +
   geom_hline(
     data = race_means,
-    aes(yintercept = mean_share, color = group),
+    aes(yintercept = mean_share, 
+        color = group),
     linetype = "dashed",
     show.legend = FALSE
   ) +
   geom_label(
     data = race_means,
-    aes(x = -Inf, y = mean_share, label = scales::percent(mean_share, accuracy = 0.1), fill = group),
+    aes(x = -Inf, y = mean_share, 
+        label = scales::percent(mean_share, 
+                                accuracy = 0.1), 
+        fill = group),
     inherit.aes = FALSE,
     hjust = -0.1,
     color = "white",
@@ -413,9 +461,12 @@ race_chart <- ggplot(race_data, aes(x = population, y = share, color = group)) +
     linewidth = 0,
     show.legend = FALSE
   ) +
-  scale_color_manual(values = race_colors, breaks = names(race_colors)) +
-  scale_fill_manual(values = race_colors, guide = "none") +
-  scale_y_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+  scale_color_manual(values = race_colors, 
+                     breaks = names(race_colors)) +
+  scale_fill_manual(values = race_colors, 
+                    guide = "none") +
+  scale_y_continuous(limits = c(0, 1), 
+                     labels = scales::label_percent()) +
   labs(
     title = "Race and ethnicity by Census block",
     subtitle = "Block population demographics around Federal Hill and the Inner Harbor",
@@ -471,8 +522,12 @@ combined_charts <- wrap_plots(
     ),
     caption = paste(property_source, census_source),
     theme = figure_box + theme(
-      plot.title = element_text(size = 32, face = "bold", margin = margin(b = 8)),
-      plot.subtitle = element_text(size = 12, lineheight = 1.15, margin = margin(b = 12))
+      plot.title = element_text(size = 32, 
+                                face = "bold", 
+                                margin = margin(b = 8)),
+      plot.subtitle = element_text(size = 12, 
+                                   lineheight = 1.15, 
+                                   margin = margin(b = 12))
     )
   )
 
@@ -494,15 +549,33 @@ What i see here is that vacancies outline the areas where white and
 black residnets start to overlap.
 
 ``` r
-demographic_row <- wrap_plots(lapply(names(race_fields), share_map), nrow = 1)
+demographic_row <- wrap_plots(lapply(names(race_fields), 
+                                     share_map), 
+                              nrow = 1)
 
 notice_key <- ggplot() +
-  annotate("text", x = 0.56, y = 0.5, label = "Open Vacant Building Notices", hjust = 1) +
-  annotate("point", x = 0.575, y = 0.5, shape = 21, fill = notice_color, color = notice_outline, size = 3.2, stroke = 0.5) +
-  coord_cartesian(xlim = c(0, 1), ylim = c(0, 1), expand = FALSE) +
+  annotate("text", 
+           x = 0.56, 
+           y = 0.5, 
+           label = "Open Vacant Building Notices", 
+           hjust = 1) +
+  annotate("point", 
+           x = 0.575, 
+           y = 0.5, 
+           shape = 21, 
+           fill = notice_color, 
+           color = notice_outline, 
+           size = 3.2, 
+           stroke = 0.5) +
+  coord_cartesian(xlim = c(0, 1), 
+                  ylim = c(0, 1), 
+                  expand = FALSE) +
   theme_void()
 
-race_map <- wrap_plots(demographic_row, notice_key, ncol = 1, heights = c(1, 0.1)) +
+race_map <- wrap_plots(demographic_row, 
+                       notice_key, 
+                       ncol = 1, 
+                       heights = c(1, 0.1)) +
   plot_annotation(
     title = "Race and Ethnicity Around the Inner Harbor",
     subtitle = "Colors show shares of Census block residents. Gray shows 0% or missing data.",
