@@ -90,12 +90,12 @@ head(st_drop_geometry(property))
 ```
 
       OBJECTID  BLOCKLOT USEGROUP AR_OWNER SDATCODE VACIND SALEDATE ZONECODE
-    1    25019  0601 001       CC        N    61725   <NA> 10242022    C-5DC
-    2    25020 0601 001A       CC        N            <NA> 04112011    C-5DC
-    3    25021 0601 001B       CC        N            <NA> 04112011    C-5DC
-    4    25022 0601 001C       CC        N            <NA> 04112011    C-5DC
-    5    25023  0601 002        C        N    56104   <NA> 07022021    C-5DC
-    6    25024 0601 002B       EC        N    56104   <NA> 01021998    C-5DC
+    1    25017  0601 001       CC        N    61725   <NA> 10242022    C-5DC
+    2    25018 0601 001A       CC        N            <NA> 04112011    C-5DC
+    3    25019 0601 001B       CC        N            <NA> 04112011    C-5DC
+    4    25020 0601 001C       CC        N            <NA> 04112011    C-5DC
+    5    25021  0601 002        C        N    56104   <NA> 07022021    C-5DC
+    6    25022 0601 002B       EC        N    56104   <NA> 01021998    C-5DC
 
 ``` r
 property_table <- property |>
@@ -106,15 +106,15 @@ summary(property_table)
 ```
 
           USEGROUP         AR_OWNER         SDATCODE          VACIND    
-     Length   :8782   Length   :8782   Length   :8782   Length   :8782  
+     Length   :8785   Length   :8785   Length   :8785   Length   :8785  
      N.unique :  10   N.unique :   3   N.unique : 276   N.unique :   2  
-     N.blank  :   0   N.blank  :   0   N.blank  :1966   N.blank  :   0  
+     N.blank  :   0   N.blank  :   0   N.blank  :1970   N.blank  :   0  
      Min.nchar:   1   Min.nchar:   1   Min.nchar:   5   Min.nchar:   1  
      Max.nchar:  10   Max.nchar:   1   Max.nchar:   5   Max.nchar:   1  
-                                                        NAs      :8593  
+                                                        NAs      :8599  
           SALEDATE   
-     Length   :8782  
-     N.unique :4023  
+     Length   :8785  
+     N.unique :4024  
      N.blank  :   0  
      Min.nchar:   8  
      Max.nchar:   8  
@@ -125,8 +125,8 @@ count(property_table, VACIND, sort = TRUE)
 ```
 
       VACIND    n
-    1   <NA> 8593
-    2      N  152
+    1   <NA> 8599
+    2      N  149
     3      Y   37
 
 ``` r
@@ -134,15 +134,15 @@ summary(property_table)
 ```
 
           USEGROUP         AR_OWNER         SDATCODE          VACIND    
-     Length   :8782   Length   :8782   Length   :8782   Length   :8782  
+     Length   :8785   Length   :8785   Length   :8785   Length   :8785  
      N.unique :  10   N.unique :   3   N.unique : 276   N.unique :   2  
-     N.blank  :   0   N.blank  :   0   N.blank  :1966   N.blank  :   0  
+     N.blank  :   0   N.blank  :   0   N.blank  :1970   N.blank  :   0  
      Min.nchar:   1   Min.nchar:   1   Min.nchar:   5   Min.nchar:   1  
      Max.nchar:  10   Max.nchar:   1   Max.nchar:   5   Max.nchar:   1  
-                                                        NAs      :8593  
+                                                        NAs      :8599  
           SALEDATE   
-     Length   :8782  
-     N.unique :4023  
+     Length   :8785  
+     N.unique :4024  
      N.blank  :   0  
      Min.nchar:   8  
      Max.nchar:   8  
@@ -153,8 +153,8 @@ count(property_table, USEGROUP, sort = TRUE)
 ```
 
          USEGROUP    n
-    1           R 4408
-    2           U 3013
+    1           R 4409
+    2           U 3015
     3           C  723
     4          EC  210
     5           E  187
@@ -172,8 +172,8 @@ use_counts
 ```
 
          USEGROUP    n
-    1           R 4408
-    2           U 3013
+    1           R 4409
+    2           U 3015
     3           C  723
     4          EC  210
     5           E  187
